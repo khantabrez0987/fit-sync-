@@ -1,6 +1,6 @@
 class AppConstants {
   // App Info
-  static const String appName = 'Fitness App';
+  static const String appName = 'Fit Sync';
   static const String appVersion = '1.0.0';
   
   // Storage Keys

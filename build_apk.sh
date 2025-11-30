@@ -1,9 +1,9 @@
 #!/bin/bash
 
-# Build APK Script for Fitness App
+# Build APK Script for Fit Sync
 # Make sure Android SDK is installed before running
 
-echo "🏋️ Building Fitness App APK..."
+echo "🏋️ Building Fit Sync APK..."
 echo ""
 
 # Check if Android SDK is available

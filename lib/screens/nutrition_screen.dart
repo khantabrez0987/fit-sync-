@@ -61,7 +61,7 @@ class _NutritionScreenState extends State<NutritionScreen> with TickerProviderSt
           ),
         ),
         background: Container(
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -719,7 +719,7 @@ class _AddFoodDialogState extends State<AddFoodDialog> {
               children: [
                 // Food selection dropdown
                 DropdownButtonFormField<String>(
-                  value: _selectedFoodId,
+                  initialValue: _selectedFoodId,
                   decoration: const InputDecoration(
                     labelText: 'Select Food',
                     border: OutlineInputBorder(),
@@ -755,7 +755,7 @@ class _AddFoodDialogState extends State<AddFoodDialog> {
                 
                 // Meal type selection
                 DropdownButtonFormField<String>(
-                  value: _selectedMealType,
+                  initialValue: _selectedMealType,
                   decoration: const InputDecoration(
                     labelText: 'Meal Type',
                     border: OutlineInputBorder(),
@@ -1282,7 +1282,7 @@ class _FoodSearchTabState extends State<FoodSearchTab> {
             ),
           )
         else
-          ..._filteredFoods.map((food) => _buildFoodItemCard(food)).toList(),
+          ..._filteredFoods.map((food) => _buildFoodItemCard(food)),
       ],
     );
   }
@@ -1503,7 +1503,7 @@ class _ManualCalorieDialogState extends State<ManualCalorieDialog> {
                     ),
                     child: Text(
                       '${item['name']} (${item['calories']} cal)',
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: AppTheme.primaryColor,
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -1540,7 +1540,7 @@ class _ManualCalorieDialogState extends State<ManualCalorieDialog> {
             
             // Meal type selection
             DropdownButtonFormField<String>(
-              value: _selectedMealType,
+              initialValue: _selectedMealType,
               decoration: const InputDecoration(
                 labelText: 'Meal Type',
                 border: OutlineInputBorder(),

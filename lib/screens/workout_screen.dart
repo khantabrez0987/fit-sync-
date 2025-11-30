@@ -22,7 +22,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> with TickerProviderStateM
 
   @override
   void initState() {
-    super.initState();
     _tabController = TabController(length: 3, vsync: this);
     context.read<WorkoutProvider>().initialize();
   }
@@ -69,7 +68,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with TickerProviderStateM
           ),
         ),
         background: Container(
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -396,7 +395,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with TickerProviderStateM
             // Workout header
             Container(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -405,7 +404,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with TickerProviderStateM
                     AppTheme.secondaryColor,
                   ],
                 ),
-                borderRadius: const BorderRadius.only(
+                borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(16),
                   topRight: Radius.circular(16),
                 ),
@@ -596,7 +595,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with TickerProviderStateM
                 Icons.fitness_center,
               )
             else
-              ...thisWeekSessions.take(5).map((session) => _buildSessionCard(session)).toList(),
+              ...thisWeekSessions.take(5).map((session) => _buildSessionCard(session)),
           ],
         );
       },

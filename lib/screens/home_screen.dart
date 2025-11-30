@@ -53,7 +53,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         background: Container(
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -326,7 +326,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   color: AppTheme.primaryColor.withOpacity(0.1),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                child: Icon(
+                                child: const Icon(
                                   Icons.fitness_center,
                                   color: AppTheme.primaryColor,
                                   size: 32,
@@ -339,7 +339,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               color: AppTheme.primaryColor.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: Icon(
+                            child: const Icon(
                               Icons.fitness_center,
                               color: AppTheme.primaryColor,
                               size: 32,
@@ -367,7 +367,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.star,
                       color: Colors.amber,
                       size: 16,
@@ -446,7 +446,7 @@ class _HomeScreenState extends State<HomeScreen> {
               color: AppTheme.primaryColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(
+            child: const Icon(
               Icons.fitness_center,
               color: AppTheme.primaryColor,
             ),
@@ -479,7 +479,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ),
-          trailing: Icon(Icons.arrow_forward_ios, size: 16),
+          trailing: const Icon(Icons.arrow_forward_ios, size: 16),
           onTap: () {
             // Navigate to workout detail
           },
@@ -581,4 +581,4 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
-}
+} 

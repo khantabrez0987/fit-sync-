@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import 'core/theme/app_theme.dart';
 import 'core/routes/app_router.dart';
@@ -8,7 +9,9 @@ import 'providers/user_provider.dart';
 import 'providers/workout_provider.dart';
 import 'providers/nutrition_provider.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
   runApp(const FitnessApp());
 }
 
@@ -25,7 +28,7 @@ class FitnessApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => NutritionProvider()),
       ],
       child: MaterialApp.router(
-        title: 'Fitness App',
+        title: 'Fit Sync',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,

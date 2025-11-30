@@ -1,6 +1,6 @@
 class AppStrings {
   // General
-  static const String appName = 'Fitness App';
+  static const String appName = 'Fit Sync';
   static const String loading = 'Loading...';
   static const String error = 'Error';
   static const String success = 'Success';

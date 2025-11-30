@@ -1,6 +1,6 @@
-# 🔥 Firebase Setup Guide for Fitness App
+# 🔥 Firebase Setup Guide for Fit Sync
 
-This guide will help you set up Firebase for your Flutter fitness app to enable user authentication and cloud data storage.
+This guide will help you set up Firebase for your Fit Sync app to enable user authentication and cloud data storage.
 
 ## 📋 Prerequisites
 
@@ -23,7 +23,7 @@ This guide will help you set up Firebase for your Flutter fitness app to enable 
 
 1. In your Firebase project, click "Add app" and select Flutter
 2. Enter your app details:
-   - **App nickname**: `Fitness App`
+   - **App nickname**: `Fit Sync`
    - **Android package name**: `com.example.fitness_app` (check your `android/app/build.gradle`)
    - **iOS bundle ID**: `com.example.fitnessApp` (check your `ios/Runner/Info.plist`)
 3. Click "Register app"
@@ -163,6 +163,27 @@ With Firebase setup, your fitness app now has:
 - Set up proper security rules
 - Enable additional authentication methods
 - Configure proper data validation
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

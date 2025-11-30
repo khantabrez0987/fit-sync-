@@ -1,4 +1,4 @@
-# Fitness App - Professional Project Structure
+# Fit Sync - Professional Project Structure
 
 This document describes the professional-level project structure implemented in this Flutter application.
 

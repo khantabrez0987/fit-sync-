@@ -1,6 +1,6 @@
-# fitness_app
+# Fit Sync
 
-A new Flutter project.
+A comprehensive fitness tracking application built with Flutter.
 
 ## Getting Started
 

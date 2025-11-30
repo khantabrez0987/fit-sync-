@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart' as provider;
 import 'package:go_router/go_router.dart';
-import '../providers/auth_provider.dart';
+import 'package:provider/provider.dart' as provider;
+
 import '../../../../core/theme/app_theme.dart';
+import '../providers/auth_provider.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -13,14 +15,14 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  bool _obscurePassword = true;
+  final _phoneController = TextEditingController();
+  final _otpController = TextEditingController();
+  String? _debugOtp;
 
   @override
   void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
+    _phoneController.dispose();
+    _otpController.dispose();
     super.dispose();
   }
 
@@ -30,96 +32,123 @@ class _LoginPageState extends State<LoginPage> {
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24.0),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Spacer(),
-                
-                // Logo and Title
-                Icon(
-                  Icons.fitness_center,
-                  size: 80,
-                  color: AppTheme.primaryColor,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Welcome Back!',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.primaryColor,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Sign in to continue your fitness journey',
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: Colors.grey[600],
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                
-                const SizedBox(height: 48),
-                
-                // Email Field
-                TextFormField(
-                  controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    prefixIcon: Icon(Icons.email_outlined),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter your email';
-                    }
-                    if (!value.contains('@')) {
-                      return 'Please enter a valid email';
-                    }
-                    return null;
-                  },
-                ),
-                
-                const SizedBox(height: 16),
-                
-                // Password Field
-                TextFormField(
-                  controller: _passwordController,
-                  obscureText: _obscurePassword,
-                  decoration: InputDecoration(
-                    labelText: 'Password',
-                    prefixIcon: const Icon(Icons.lock_outlined),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _obscurePassword ? Icons.visibility : Icons.visibility_off,
-                      ),
-                      onPressed: () {
-                        setState(() {
-                          _obscurePassword = !_obscurePassword;
-                        });
-                      },
+          child: provider.Consumer<AuthProvider>(
+            builder: (context, authProvider, _) {
+              return Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Spacer(),
+
+                    // Logo and Title
+                    const Icon(
+                      Icons.fitness_center,
+                      size: 80,
+                      color: AppTheme.primaryColor,
                     ),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter your password';
-                    }
-                    if (value.length < 6) {
-                      return 'Password must be at least 6 characters';
-                    }
-                    return null;
-                  },
-                ),
-                
-                const SizedBox(height: 24),
-                
-                // Login Button
-                provider.Consumer<AuthProvider>(
-                  builder: (context, authProvider, child) {
-                    return ElevatedButton(
-                      onPressed: authProvider.isLoading ? null : _handleLogin,
+                    const SizedBox(height: 16),
+                    Text(
+                      'Welcome Back!',
+                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.primaryColor,
+                          ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Sign in using a one-time passcode',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                            color: Colors.grey[600],
+                          ),
+                      textAlign: TextAlign.center,
+                    ),
+
+                    const SizedBox(height: 48),
+
+                    // Phone Number Field
+                    TextFormField(
+                      controller: _phoneController,
+                      enabled: !authProvider.isOtpSent,
+                      keyboardType: TextInputType.phone,
+                      decoration: const InputDecoration(
+                        labelText: 'Phone Number',
+                        prefixIcon: Icon(Icons.phone_outlined),
+                        hintText: '+11234567890',
+                      ),
+                      validator: (value) {
+                        if (!authProvider.isOtpSent) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Please enter your phone number';
+                          }
+                          final sanitized = value.replaceAll(RegExp(r'\s+'), '');
+                          if (!RegExp(r'^\+?[0-9]{8,15}$').hasMatch(sanitized)) {
+                            return 'Please enter a valid phone number';
+                          }
+                        }
+                        return null;
+                      },
+                      onChanged: (_) => _clearAuthError(),
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    // OTP Field
+                    if (authProvider.isOtpSent)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TextFormField(
+                            controller: _otpController,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'Enter OTP',
+                              prefixIcon: Icon(Icons.lock_outline),
+                            ),
+                            validator: (value) {
+                              if (authProvider.isOtpSent) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return 'Please enter the OTP';
+                                }
+                                if (value.trim().length != 6) {
+                                  return 'OTP must be 6 digits';
+                                }
+                              }
+                              return null;
+                      },
+                            onChanged: (_) => _clearAuthError(),
+                          ),
+                          if (_debugOtp != null && kDebugMode) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              'Demo OTP: $_debugOtp',
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: Colors.grey[600],
+                                    fontStyle: FontStyle.italic,
+                                  ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ],
+                      ),
+
+                    if (authProvider.isOtpSent)
+                      const SizedBox(height: 24)
+                    else
+                      const SizedBox(height: 32),
+
+                    // Primary Action Button
+                    ElevatedButton(
+                      onPressed: authProvider.isLoading
+                          ? null
+                          : () {
+                              if (authProvider.isOtpSent) {
+                                _handleVerifyOtp();
+                              } else {
+                                _handleSendOtp();
+                              }
+                            },
                       child: authProvider.isLoading
                           ? const SizedBox(
                               height: 20,
@@ -129,24 +158,29 @@ class _LoginPageState extends State<LoginPage> {
                                 valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                               ),
                             )
-                          : const Text(
-                              'Sign In',
-                              style: TextStyle(
+                          : Text(
+                              authProvider.isOtpSent ? 'Verify & Continue' : 'Send OTP',
+                              style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                    );
-                  },
-                ),
-                
-                const SizedBox(height: 16),
-                
-                // Error Message
-                provider.Consumer<AuthProvider>(
-                  builder: (context, authProvider, child) {
-                    if (authProvider.error != null) {
-                      return Container(
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // Resend OTP
+                    if (authProvider.isOtpSent)
+                      TextButton(
+                        onPressed: authProvider.isLoading ? null : _handleSendOtp,
+                        child: const Text('Resend OTP'),
+                      ),
+
+                    const SizedBox(height: 16),
+
+                    // Error Message
+                    if (authProvider.error != null)
+                      Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: Colors.red[50],
@@ -158,66 +192,113 @@ class _LoginPageState extends State<LoginPage> {
                           style: TextStyle(color: Colors.red[700]),
                           textAlign: TextAlign.center,
                         ),
-                      );
-                    }
-                    return const SizedBox.shrink();
-                  },
-                ),
-                
-                const SizedBox(height: 24),
-                
-                // Sign Up Link
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      "Don't have an account? ",
-                      style: TextStyle(color: Colors.grey[600]),
-                    ),
-                    TextButton(
-                      onPressed: () => context.go('/signup'),
-                      child: Text(
-                        'Sign Up',
-                        style: TextStyle(
-                          color: AppTheme.primaryColor,
-                          fontWeight: FontWeight.bold,
+                      ),
+
+                    const SizedBox(height: 24),
+
+                    // Sign Up Link
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          "New here? ",
+                          style: TextStyle(color: Colors.grey[600]),
                         ),
+                        TextButton(
+                          onPressed: () => context.go('/signup'),
+                          child: const Text(
+                            'Create Account',
+                            style: TextStyle(
+                              color: AppTheme.primaryColor,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const Spacer(),
+
+                    // Back to Onboarding
+                    TextButton(
+                      onPressed: () => context.go('/onboarding'),
+                      child: Text(
+                        'Back to Onboarding',
+                        style: TextStyle(color: Colors.grey[600]),
                       ),
                     ),
                   ],
                 ),
-                
-                const Spacer(),
-                
-                // Back to Onboarding
-                TextButton(
-                  onPressed: () => context.go('/onboarding'),
-                  child: Text(
-                    'Back to Onboarding',
-                    style: TextStyle(color: Colors.grey[600]),
-                  ),
-                ),
-              ],
-            ),
+              );
+            },
           ),
         ),
       ),
     );
   }
 
-  Future<void> _handleLogin() async {
-    if (_formKey.currentState!.validate()) {
-      final authProvider = provider.Provider.of<AuthProvider>(context, listen: false);
-      
-      final success = await authProvider.signIn(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-      );
-      
-      if (success && mounted) {
-        context.go('/home');
+  void _clearAuthError() {
+    final authProvider = provider.Provider.of<AuthProvider>(context, listen: false);
+    if (authProvider.error != null) {
+      authProvider.clearError();
+    }
+  }
+
+  Future<void> _handleSendOtp() async {
+    final phone = _phoneController.text.trim();
+    if (phone.isEmpty) {
+      _showSnackBar('Please enter your phone number');
+      return;
+    }
+
+    final authProvider = provider.Provider.of<AuthProvider>(context, listen: false);
+
+    if (!authProvider.isOtpSent) {
+      if (!_formKey.currentState!.validate()) {
+        return;
       }
     }
+
+    FocusScope.of(context).unfocus();
+
+    final otp = await authProvider.sendOtp(phoneNumber: phone);
+    if (!mounted) return;
+
+    if (otp != null) {
+      setState(() {
+        _debugOtp = otp;
+      });
+
+      if (kDebugMode) {
+        _showSnackBar('OTP sent (demo): $otp');
+      } else {
+        _showSnackBar('OTP sent successfully');
+      }
+    }
+  }
+
+  Future<void> _handleVerifyOtp() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    FocusScope.of(context).unfocus();
+    final authProvider = provider.Provider.of<AuthProvider>(context, listen: false);
+
+    final success = await authProvider.verifyOtp(
+      otp: _otpController.text.trim(),
+    );
+
+    if (success && mounted) {
+      _otpController.clear();
+      context.go('/home');
+    }
+  }
+
+  void _showSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
   }
 }
 

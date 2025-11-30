@@ -159,7 +159,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     },
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 16),
-                      side: BorderSide(color: AppTheme.primaryColor),
+                      side: const BorderSide(color: AppTheme.primaryColor),
                     ),
                     child: const Text('Previous'),
                   ),

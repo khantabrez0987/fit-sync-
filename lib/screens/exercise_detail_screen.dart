@@ -11,8 +11,8 @@ class ExerciseDetailScreen extends StatefulWidget {
 }
 
 class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
-  int _currentStep = 0;
-  bool _isPlaying = false;
+  final int _currentStep = 0;
+  final bool _isPlaying = false;
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +56,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
       ],
       flexibleSpace: FlexibleSpaceBar(
         background: Container(
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -393,7 +393,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           Container(
             width: 32,
             height: 32,
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: AppTheme.primaryColor,
               shape: BoxShape.circle,
             ),
@@ -466,7 +466,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
+          const Icon(
             Icons.lightbulb_outline,
             color: AppTheme.accentColor,
             size: 20,
@@ -606,7 +606,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (widget.exercise.videoUrl != null) ...[
-              Text('Watch the video demonstration:'),
+              const Text('Watch the video demonstration:'),
               const SizedBox(height: 16),
               Container(
                 width: double.infinity,

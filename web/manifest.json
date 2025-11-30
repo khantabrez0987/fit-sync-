@@ -1,11 +1,11 @@
 {
-    "name": "fitness_app",
-    "short_name": "fitness_app",
+    "name": "Fit Sync",
+    "short_name": "Fit Sync",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Fit Sync - A comprehensive fitness tracking application.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
