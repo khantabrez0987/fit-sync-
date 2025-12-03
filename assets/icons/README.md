@@ -27,3 +27,6 @@ The package will automatically generate all required icon sizes for:
 
 **Note:** The adaptive icon background color is set to orange (#FF6B35) to match the Fit Sync brand. You can adjust this in `pubspec.yaml` if needed.
 
+
+
+

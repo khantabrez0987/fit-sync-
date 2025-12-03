@@ -90,3 +90,6 @@ The app display name has been updated to **"Fit Sync"** in:
 
 The package name remains `com.example.fitness_app` for compatibility.
 
+
+
+
