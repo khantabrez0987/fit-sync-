@@ -1,80 +1,83 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:convert';
-import '../models/user.dart';
+import '../services/anonymous_user_service.dart';
+import '../models/anonymous_user.dart';
 
 class UserProvider extends ChangeNotifier {
-  User? _user;
+  final AnonymousUserService _userService = AnonymousUserService.instance;
+
+  AnonymousUser? _user;
   bool _isLoading = false;
   String? _error;
+  bool _isInitialized = false;
 
-  User? get user => _user;
+  AnonymousUser? get user => _user;
   bool get isLoading => _isLoading;
   String? get error => _error;
   bool get isLoggedIn => _user != null;
+  bool get isInitialized => _isInitialized;
 
+  /// Initialize the provider asynchronously
   Future<void> initialize() async {
-    await loadUser();
+    if (_isInitialized) return;
+
+    _setLoading(true);
+    try {
+      // Initialize anonymous user service first
+      await _userService.initialize();
+      await loadUser();
+      // Validate session after loading user
+      await validateUserSession();
+      _isInitialized = true;
+    } catch (e) {
+      _setError('Failed to initialize user provider: $e');
+      // Try to continue with fallback user
+      try {
+        _user = await _userService.getOrCreateUserSafely();
+        _isInitialized = true;
+        notifyListeners();
+      } catch (fallbackError) {
+        _setError('Failed to create fallback user: $fallbackError');
+      }
+    } finally {
+      _setLoading(false);
+    }
   }
 
   Future<void> loadUser() async {
-    _setLoading(true);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final userJson = prefs.getString('user');
-      
-      if (userJson != null) {
-        _user = User.fromJson(json.decode(userJson));
-      }
-    } catch (e) {
-      _setError('Failed to load user: $e');
-    } finally {
-      _setLoading(false);
-    }
-  }
-
-  Future<void> createUser({
-    required String name,
-    required String email,
-    required DateTime dateOfBirth,
-    required String gender,
-    required double height,
-    required double weight,
-    required String fitnessLevel,
-    required List<String> goals,
-  }) async {
-    _setLoading(true);
-    try {
-      final user = User(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        name: name,
-        email: email,
-        dateOfBirth: dateOfBirth,
-        gender: gender,
-        height: height,
-        weight: weight,
-        fitnessLevel: fitnessLevel,
-        goals: goals,
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-      );
-
-      await _saveUser(user);
-      _user = user;
+      _user = await _userService.initialize();
       notifyListeners();
     } catch (e) {
-      _setError('Failed to create user: $e');
-    } finally {
-      _setLoading(false);
+      _setError('Failed to load user: $e');
+      // Try to get user safely as fallback
+      try {
+        _user = await _userService.getOrCreateUserSafely();
+        notifyListeners();
+      } catch (fallbackError) {
+        _setError('Failed to create fallback user: $fallbackError');
+      }
     }
   }
 
-  Future<void> updateUser(User updatedUser) async {
+  /// Validate user session and data consistency
+  Future<void> validateUserSession() async {
+    if (_user == null) return;
+
+    try {
+      final isValid = await _userService.validateSession();
+      if (!isValid) {
+        // Session is invalid, try to reload user
+        await loadUser();
+      }
+    } catch (e) {
+      _setError('Session validation failed: $e');
+    }
+  }
+
+  Future<void> updateUser(AnonymousUser updatedUser) async {
     _setLoading(true);
     try {
-      final user = updatedUser.copyWith(updatedAt: DateTime.now());
-      await _saveUser(user);
-      _user = user;
+      _user = await _userService.updateUser(updatedUser);
       notifyListeners();
     } catch (e) {
       _setError('Failed to update user: $e');
@@ -89,37 +92,62 @@ class UserProvider extends ChangeNotifier {
     double? height,
     String? fitnessLevel,
     List<String>? goals,
+    String? gender,
+    DateTime? dateOfBirth,
   }) async {
     if (_user == null) return;
 
+    final updatedFitnessProfile = _user!.fitnessProfile.copyWith(
+      weight: weight,
+      height: height,
+      fitnessLevel: fitnessLevel,
+      goals: goals,
+      gender: gender,
+      dateOfBirth: dateOfBirth,
+    );
+
     final updatedUser = _user!.copyWith(
       name: name ?? _user!.name,
-      weight: weight ?? _user!.weight,
-      height: height ?? _user!.height,
-      fitnessLevel: fitnessLevel ?? _user!.fitnessLevel,
-      goals: goals ?? _user!.goals,
+      fitnessProfile: updatedFitnessProfile,
     );
 
     await updateUser(updatedUser);
   }
 
-  Future<void> logout() async {
+  Future<void> updatePreferences(UserPreferences preferences) async {
     _setLoading(true);
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('user');
-      _user = null;
+      _user = await _userService.updatePreferences(preferences);
       notifyListeners();
     } catch (e) {
-      _setError('Failed to logout: $e');
+      _setError('Failed to update preferences: $e');
     } finally {
       _setLoading(false);
     }
   }
 
-  Future<void> _saveUser(User user) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('user', json.encode(user.toJson()));
+  Future<void> updateName(String name) async {
+    _setLoading(true);
+    try {
+      _user = await _userService.updateName(name);
+      notifyListeners();
+    } catch (e) {
+      _setError('Failed to update name: $e');
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<void> resetUser() async {
+    _setLoading(true);
+    try {
+      _user = await _userService.resetUser();
+      notifyListeners();
+    } catch (e) {
+      _setError('Failed to reset user: $e');
+    } finally {
+      _setLoading(false);
+    }
   }
 
   void _setLoading(bool loading) {

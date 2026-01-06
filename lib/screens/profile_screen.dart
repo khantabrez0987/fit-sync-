@@ -79,7 +79,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 20,
                   offset: const Offset(0, 4),
                 ),
@@ -111,18 +111,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const SizedBox(height: 16),
                 // User name
                 Text(
-                  user?.name ?? 'User',
+                  user?.name ?? 'Fitness User',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                        fontWeight: FontWeight.bold,
+                      ),
                 ),
                 const SizedBox(height: 8),
-                // User email
+                // User info
                 Text(
-                  user?.email ?? 'user@example.com',
+                  'Anonymous User',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.grey[600],
-                  ),
+                        color: Colors.grey[600],
+                      ),
                 ),
                 const SizedBox(height: 16),
                 // Edit profile button
@@ -133,7 +133,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   icon: const Icon(Icons.edit),
                   label: const Text('Edit Profile'),
                   style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 24, vertical: 12),
                   ),
                 ),
               ],
@@ -154,8 +155,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Text(
               'Your Stats',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+                    fontWeight: FontWeight.bold,
+                  ),
             ),
             const SizedBox(height: 16),
             Row(
@@ -195,12 +196,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(width: 16),
                 Expanded(
-                  child: _buildStatCard(
-                    'Weight',
-                    '70 kg',
-                    'Current',
-                    Icons.monitor_weight,
-                    AppTheme.secondaryColor,
+                  child: Consumer<UserProvider>(
+                    builder: (context, userProvider, child) {
+                      final user = userProvider.user;
+                      return _buildStatCard(
+                        'Weight',
+                        user?.fitnessProfile.weight != null
+                            ? '${user!.fitnessProfile.weight!.toStringAsFixed(1)} kg'
+                            : 'Not set',
+                        'Current',
+                        Icons.monitor_weight,
+                        AppTheme.secondaryColor,
+                      );
+                    },
                   ),
                 ),
               ],
@@ -211,7 +219,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildStatCard(String title, String value, String subtitle, IconData icon, Color color) {
+  Widget _buildStatCard(
+      String title, String value, String subtitle, IconData icon, Color color) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -219,7 +228,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -232,21 +241,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Text(
             value,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
+                  fontWeight: FontWeight.bold,
+                  color: color,
+                ),
           ),
           Text(
             title,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Colors.grey[600],
-            ),
+                  color: Colors.grey[600],
+                ),
           ),
           Text(
             subtitle,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Colors.grey[500],
-            ),
+                  color: Colors.grey[500],
+                ),
           ),
         ],
       ),
@@ -263,8 +272,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Text(
               'Settings',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+                    fontWeight: FontWeight.bold,
+                  ),
             ),
             const SizedBox(height: 16),
             _buildSettingsCard(),
@@ -337,9 +346,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const Divider(height: 1),
           _buildSettingsItem(
-            icon: Icons.logout,
-            title: 'Sign Out',
-            subtitle: 'Sign out of your account',
+            icon: Icons.refresh,
+            title: 'Reset Data',
+            subtitle: 'Reset all data and create new profile',
             onTap: () {
               _showSignOutDialog();
             },
@@ -376,15 +385,81 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _showEditProfileDialog() {
+    final userProvider = context.read<UserProvider>();
+    final user = userProvider.user;
+
+    final nameController = TextEditingController(text: user?.name ?? '');
+    final weightController = TextEditingController(
+        text: user?.fitnessProfile.weight?.toString() ?? '');
+    final heightController = TextEditingController(
+        text: user?.fitnessProfile.height?.toString() ?? '');
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Edit Profile'),
-        content: const Text('Profile editing feature coming soon!'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameController,
+                decoration: const InputDecoration(
+                  labelText: 'Name',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: weightController,
+                decoration: const InputDecoration(
+                  labelText: 'Weight (kg)',
+                  border: OutlineInputBorder(),
+                ),
+                keyboardType: TextInputType.number,
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: heightController,
+                decoration: const InputDecoration(
+                  labelText: 'Height (cm)',
+                  border: OutlineInputBorder(),
+                ),
+                keyboardType: TextInputType.number,
+              ),
+            ],
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final name = nameController.text.trim();
+              final weight = double.tryParse(weightController.text);
+              final height = double.tryParse(heightController.text);
+
+              if (name.isNotEmpty) {
+                await userProvider.updateProfile(
+                  name: name,
+                  weight: weight,
+                  height: height,
+                );
+
+                if (mounted) {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Profile updated successfully'),
+                      backgroundColor: AppTheme.successColor,
+                    ),
+                  );
+                }
+              }
+            },
+            child: const Text('Save'),
           ),
         ],
       ),
@@ -392,17 +467,68 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _showFitnessGoalsDialog() {
+    final userProvider = context.read<UserProvider>();
+    final user = userProvider.user;
+
+    final availableGoals = [
+      'Weight Loss',
+      'Muscle Gain',
+      'Endurance',
+      'Strength',
+      'Flexibility',
+      'General Fitness',
+    ];
+
+    final selectedGoals = List<String>.from(user?.fitnessProfile.goals ?? []);
+
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Fitness Goals'),
-        content: const Text('Fitness goals setting feature coming soon!'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: const Text('Fitness Goals'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: availableGoals.map((goal) {
+                return CheckboxListTile(
+                  title: Text(goal),
+                  value: selectedGoals.contains(goal),
+                  onChanged: (bool? value) {
+                    setState(() {
+                      if (value == true) {
+                        selectedGoals.add(goal);
+                      } else {
+                        selectedGoals.remove(goal);
+                      }
+                    });
+                  },
+                );
+              }).toList(),
+            ),
           ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                await userProvider.updateProfile(goals: selectedGoals);
+
+                if (mounted) {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Fitness goals updated successfully'),
+                      backgroundColor: AppTheme.successColor,
+                    ),
+                  );
+                }
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -468,7 +594,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             SizedBox(height: 8),
             Text('A comprehensive fitness tracking app built with Flutter.'),
             SizedBox(height: 8),
-            Text('Track your workouts, monitor your nutrition, and achieve your fitness goals.'),
+            Text(
+                'Track your workouts, monitor your nutrition, and achieve your fitness goals.'),
           ],
         ),
         actions: [
@@ -485,28 +612,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Sign Out'),
-        content: const Text('Are you sure you want to sign out?'),
+        title: const Text('Reset Data'),
+        content: const Text(
+            'Are you sure you want to reset all your data? This will create a new anonymous user profile.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              // Sign out logic
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Signed out successfully'),
-                  backgroundColor: AppTheme.successColor,
-                ),
-              );
+            onPressed: () async {
+              final userProvider = context.read<UserProvider>();
+              await userProvider.resetUser();
+
+              if (mounted) {
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Data reset successfully'),
+                    backgroundColor: AppTheme.successColor,
+                  ),
+                );
+              }
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.errorColor,
             ),
-            child: const Text('Sign Out'),
+            child: const Text('Reset Data'),
           ),
         ],
       ),

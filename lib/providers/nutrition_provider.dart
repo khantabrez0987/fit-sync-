@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 import '../models/nutrition.dart';
+import '../services/anonymous_user_service.dart';
+import '../models/anonymous_user.dart';
 
 class NutritionProvider extends ChangeNotifier {
+  final AnonymousUserService _userService = AnonymousUserService.instance;
+
   List<FoodItem> _foodItems = [];
   List<Meal> _meals = [];
   List<NutritionLog> _nutritionLogs = [];
   UserNutritionGoals _goals = UserNutritionGoals.defaultGoals();
   bool _isLoading = false;
   String? _error;
+  AnonymousUser? _currentUser;
+  bool _isInitialized = false;
 
   // Getters
   List<FoodItem> get foodItems => _foodItems;
@@ -16,16 +22,26 @@ class NutritionProvider extends ChangeNotifier {
   UserNutritionGoals get goals => _goals;
   bool get isLoading => _isLoading;
   String? get error => _error;
+  AnonymousUser? get currentUser => _currentUser;
+  bool get isInitialized => _isInitialized;
 
   // Initialize data
   Future<void> initialize() async {
+    if (_isInitialized) return;
+
     _setLoading(true);
     try {
+      // Get current user from service (should already be initialized)
+      _currentUser = await _userService.getCurrentUser();
+
       await loadFoodItems();
       await loadMeals();
       await loadNutritionLogs();
+      _isInitialized = true;
     } catch (e) {
       _setError('Failed to initialize nutrition data: $e');
+      // Continue with default data rather than failing completely
+      _isInitialized = true;
     } finally {
       _setLoading(false);
     }
@@ -52,10 +68,25 @@ class NutritionProvider extends ChangeNotifier {
     }
   }
 
-  // Load nutrition logs
+  // Load nutrition logs with user context
   Future<void> loadNutritionLogs() async {
     try {
-      _nutritionLogs = _getDefaultNutritionLogs();
+      // Load user-specific nutrition logs
+      final userData = await _userService.loadUserData('nutrition_logs');
+      if (userData != null && userData['logs'] != null) {
+        final logsList = userData['logs'] as List<dynamic>;
+        _nutritionLogs =
+            logsList.map((logData) => NutritionLog.fromJson(logData)).toList();
+      } else {
+        _nutritionLogs = _getDefaultNutritionLogs();
+      }
+
+      // Load user-specific nutrition goals
+      final goalsData = await _userService.loadUserData('nutrition_goals');
+      if (goalsData != null && goalsData['goals'] != null) {
+        _goals = UserNutritionGoals.fromJson(goalsData['goals']);
+      }
+
       notifyListeners();
     } catch (e) {
       _setError('Failed to load nutrition logs: $e');
@@ -66,21 +97,20 @@ class NutritionProvider extends ChangeNotifier {
   NutritionLog? getTodayLog() {
     final today = DateTime.now();
     try {
-      return _nutritionLogs.firstWhere((log) => 
-        log.date.year == today.year &&
-        log.date.month == today.month &&
-        log.date.day == today.day
-      );
+      return _nutritionLogs.firstWhere((log) =>
+          log.date.year == today.year &&
+          log.date.month == today.month &&
+          log.date.day == today.day);
     } catch (e) {
       return null;
     }
   }
 
-  // Add water to today's log
+  // Add water to today's log with persistence
   Future<void> addWaterToLog(double amount) async {
     try {
       final today = DateTime.now();
-      
+
       // Find or create today's log
       NutritionLog? todayLog = getTodayLog();
       bool isNewLog = false;
@@ -116,7 +146,8 @@ class NutritionProvider extends ChangeNotifier {
 
       // Replace the old log with the new one
       if (!isNewLog) {
-        final logIndex = _nutritionLogs.indexWhere((log) => log.id == todayLog!.id);
+        final logIndex =
+            _nutritionLogs.indexWhere((log) => log.id == todayLog!.id);
         if (logIndex != -1) {
           _nutritionLogs[logIndex] = updatedLog;
         }
@@ -124,7 +155,10 @@ class NutritionProvider extends ChangeNotifier {
         // For new logs, just add the updated log
         _nutritionLogs[_nutritionLogs.length - 1] = updatedLog;
       }
-      
+
+      // Persist nutrition logs with user context
+      await _saveNutritionLogs();
+
       notifyListeners();
     } catch (e) {
       _setError('Failed to add water to log: $e');
@@ -132,10 +166,11 @@ class NutritionProvider extends ChangeNotifier {
   }
 
   // Add manual calorie entry
-  Future<void> addManualCalorieEntry(int calories, String mealType, String description) async {
+  Future<void> addManualCalorieEntry(
+      int calories, String mealType, String description) async {
     try {
       final today = DateTime.now();
-      
+
       // Find or create today's log
       NutritionLog? todayLog = getTodayLog();
       bool isNewLog = false;
@@ -171,11 +206,14 @@ class NutritionProvider extends ChangeNotifier {
 
       // Create new meals list with the added food
       final updatedMeals = List<FoodEntry>.from(todayLog.meals)..add(foodEntry);
-      
+
       // Calculate totals
-      final totalCalories = updatedMeals.fold(0, (sum, meal) => sum + meal.calories);
-      final totalProtein = updatedMeals.fold(0.0, (sum, meal) => sum + meal.protein);
-      final totalCarbs = updatedMeals.fold(0.0, (sum, meal) => sum + meal.carbs);
+      final totalCalories =
+          updatedMeals.fold(0, (sum, meal) => sum + meal.calories);
+      final totalProtein =
+          updatedMeals.fold(0.0, (sum, meal) => sum + meal.protein);
+      final totalCarbs =
+          updatedMeals.fold(0.0, (sum, meal) => sum + meal.carbs);
       final totalFat = updatedMeals.fold(0.0, (sum, meal) => sum + meal.fat);
 
       // Create new NutritionLog with updated data
@@ -192,14 +230,15 @@ class NutritionProvider extends ChangeNotifier {
 
       // Replace the old log with the new one
       if (!isNewLog) {
-        final logIndex = _nutritionLogs.indexWhere((log) => log.id == todayLog!.id);
+        final logIndex =
+            _nutritionLogs.indexWhere((log) => log.id == todayLog!.id);
         if (logIndex != -1) {
           _nutritionLogs[logIndex] = updatedLog;
         }
       } else {
         _nutritionLogs[_nutritionLogs.length - 1] = updatedLog;
       }
-      
+
       notifyListeners();
     } catch (e) {
       _setError('Failed to add manual calorie entry: $e');
@@ -207,7 +246,8 @@ class NutritionProvider extends ChangeNotifier {
   }
 
   // Calculate calories from recipe
-  Map<String, double> calculateRecipeCalories(List<Map<String, dynamic>> ingredients) {
+  Map<String, double> calculateRecipeCalories(
+      List<Map<String, dynamic>> ingredients) {
     double totalCalories = 0;
     double totalProtein = 0;
     double totalCarbs = 0;
@@ -216,7 +256,7 @@ class NutritionProvider extends ChangeNotifier {
     for (final ingredient in ingredients) {
       final foodId = ingredient['foodId'] as String;
       final quantity = ingredient['quantity'] as double;
-      
+
       try {
         final food = _foodItems.firstWhere((f) => f.id == foodId);
         totalCalories += food.caloriesPerUnit * quantity;
@@ -254,11 +294,12 @@ class NutritionProvider extends ChangeNotifier {
   }
 
   // Add food to today's log
-  Future<void> addFoodToLog(String foodId, double quantity, String mealType) async {
+  Future<void> addFoodToLog(
+      String foodId, double quantity, String mealType) async {
     try {
       final food = _foodItems.firstWhere((f) => f.id == foodId);
       final today = DateTime.now();
-      
+
       // Find or create today's log
       NutritionLog? todayLog = getTodayLog();
       bool isNewLog = false;
@@ -294,11 +335,14 @@ class NutritionProvider extends ChangeNotifier {
 
       // Create new meals list with the added food
       final updatedMeals = List<FoodEntry>.from(todayLog.meals)..add(foodEntry);
-      
+
       // Calculate totals
-      final totalCalories = updatedMeals.fold(0, (sum, meal) => sum + meal.calories);
-      final totalProtein = updatedMeals.fold(0.0, (sum, meal) => sum + meal.protein);
-      final totalCarbs = updatedMeals.fold(0.0, (sum, meal) => sum + meal.carbs);
+      final totalCalories =
+          updatedMeals.fold(0, (sum, meal) => sum + meal.calories);
+      final totalProtein =
+          updatedMeals.fold(0.0, (sum, meal) => sum + meal.protein);
+      final totalCarbs =
+          updatedMeals.fold(0.0, (sum, meal) => sum + meal.carbs);
       final totalFat = updatedMeals.fold(0.0, (sum, meal) => sum + meal.fat);
 
       // Create new NutritionLog with updated data
@@ -315,7 +359,8 @@ class NutritionProvider extends ChangeNotifier {
 
       // Replace the old log with the new one (only if it's not a new log)
       if (!isNewLog) {
-        final logIndex = _nutritionLogs.indexWhere((log) => log.id == todayLog!.id);
+        final logIndex =
+            _nutritionLogs.indexWhere((log) => log.id == todayLog!.id);
         if (logIndex != -1) {
           _nutritionLogs[logIndex] = updatedLog;
         }
@@ -323,17 +368,54 @@ class NutritionProvider extends ChangeNotifier {
         // For new logs, just add the updated log
         _nutritionLogs[_nutritionLogs.length - 1] = updatedLog;
       }
-      
+
       notifyListeners();
     } catch (e) {
       _setError('Failed to add food to log: $e');
     }
   }
 
-  // Update nutrition goals
+  // Update nutrition goals with persistence
   void updateGoals(UserNutritionGoals newGoals) {
     _goals = newGoals;
+    _saveNutritionGoals();
     notifyListeners();
+  }
+
+  /// Save nutrition logs to storage with user context
+  Future<void> _saveNutritionLogs() async {
+    try {
+      final logData = {
+        'logs': _nutritionLogs.map((log) => log.toJson()).toList(),
+        'lastUpdated': DateTime.now().toIso8601String(),
+      };
+
+      final success =
+          await _userService.saveUserData('nutrition_logs', logData);
+      if (!success) {
+        _setError('Failed to save nutrition logs to storage');
+      }
+    } catch (e) {
+      _setError('Error saving nutrition logs: $e');
+    }
+  }
+
+  /// Save nutrition goals to storage with user context
+  Future<void> _saveNutritionGoals() async {
+    try {
+      final goalsData = {
+        'goals': _goals.toJson(),
+        'lastUpdated': DateTime.now().toIso8601String(),
+      };
+
+      final success =
+          await _userService.saveUserData('nutrition_goals', goalsData);
+      if (!success) {
+        _setError('Failed to save nutrition goals to storage');
+      }
+    } catch (e) {
+      _setError('Error saving nutrition goals: $e');
+    }
   }
 
   // Get nutrition progress
@@ -341,8 +423,16 @@ class NutritionProvider extends ChangeNotifier {
     final todayLog = getTodayLog();
     if (todayLog == null) {
       return {
-        'calories': {'consumed': 0, 'goal': _goals.dailyCalories, 'percentage': 0.0},
-        'protein': {'consumed': 0, 'goal': _goals.dailyProtein, 'percentage': 0.0},
+        'calories': {
+          'consumed': 0,
+          'goal': _goals.dailyCalories,
+          'percentage': 0.0
+        },
+        'protein': {
+          'consumed': 0,
+          'goal': _goals.dailyProtein,
+          'percentage': 0.0
+        },
         'carbs': {'consumed': 0, 'goal': _goals.dailyCarbs, 'percentage': 0.0},
         'fat': {'consumed': 0, 'goal': _goals.dailyFat, 'percentage': 0.0},
         'water': {'consumed': 0, 'goal': _goals.dailyWater, 'percentage': 0.0},
@@ -353,17 +443,20 @@ class NutritionProvider extends ChangeNotifier {
       'calories': {
         'consumed': todayLog.totalCalories,
         'goal': _goals.dailyCalories,
-        'percentage': (todayLog.totalCalories / _goals.dailyCalories * 100).clamp(0, 100),
+        'percentage':
+            (todayLog.totalCalories / _goals.dailyCalories * 100).clamp(0, 100),
       },
       'protein': {
         'consumed': todayLog.totalProtein,
         'goal': _goals.dailyProtein,
-        'percentage': (todayLog.totalProtein / _goals.dailyProtein * 100).clamp(0, 100),
+        'percentage':
+            (todayLog.totalProtein / _goals.dailyProtein * 100).clamp(0, 100),
       },
       'carbs': {
         'consumed': todayLog.totalCarbs,
         'goal': _goals.dailyCarbs,
-        'percentage': (todayLog.totalCarbs / _goals.dailyCarbs * 100).clamp(0, 100),
+        'percentage':
+            (todayLog.totalCarbs / _goals.dailyCarbs * 100).clamp(0, 100),
       },
       'fat': {
         'consumed': todayLog.totalFat,
@@ -373,7 +466,8 @@ class NutritionProvider extends ChangeNotifier {
       'water': {
         'consumed': todayLog.waterIntake,
         'goal': _goals.dailyWater,
-        'percentage': (todayLog.waterIntake / _goals.dailyWater * 100).clamp(0, 100),
+        'percentage':
+            (todayLog.waterIntake / _goals.dailyWater * 100).clamp(0, 100),
       },
     };
   }
@@ -381,23 +475,21 @@ class NutritionProvider extends ChangeNotifier {
   // Search food items
   List<FoodItem> searchFoodItems(String query) {
     if (query.isEmpty) return _foodItems;
-    return _foodItems.where((food) => 
-      food.name.toLowerCase().contains(query.toLowerCase()) ||
-      food.category.toLowerCase().contains(query.toLowerCase())
-    ).toList();
+    return _foodItems
+        .where((food) =>
+            food.name.toLowerCase().contains(query.toLowerCase()) ||
+            food.category.toLowerCase().contains(query.toLowerCase()))
+        .toList();
   }
 
   // Get food items by category
   List<FoodItem> getFoodItemsByCategory(String category) {
-    return _foodItems.where((food) => food.category.toLowerCase() == category.toLowerCase()).toList();
+    return _foodItems
+        .where((food) => food.category.toLowerCase() == category.toLowerCase())
+        .toList();
   }
 
   // Helper methods
-  void _updateTotals(NutritionLog log) {
-    // NutritionLog is immutable, so we need to create a new instance
-    // This is handled in the addFoodToLog method by creating a new log
-  }
-
   void _setLoading(bool loading) {
     _isLoading = loading;
     notifyListeners();

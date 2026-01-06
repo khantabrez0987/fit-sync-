@@ -17,28 +17,32 @@ class _OnboardingPageState extends State<OnboardingPage> {
     _OnboardingPageData(
       title: 'Welcome to FitTracker',
       subtitle: 'Your personal fitness companion',
-      description: 'Track your workouts, monitor your nutrition, and achieve your fitness goals with our comprehensive app.',
+      description:
+          'Track your workouts, monitor your nutrition, and achieve your fitness goals with our comprehensive app.',
       icon: Icons.fitness_center,
       color: AppTheme.primaryColor,
     ),
     _OnboardingPageData(
       title: 'Real Exercises',
       subtitle: 'Follow along with real workouts',
-      description: 'Access a library of real exercises with step-by-step instructions, tips, and demonstrations.',
+      description:
+          'Access a library of real exercises with step-by-step instructions, tips, and demonstrations.',
       icon: Icons.play_circle_outline,
       color: AppTheme.secondaryColor,
     ),
     _OnboardingPageData(
       title: 'Track Your Progress',
       subtitle: 'Monitor your fitness journey',
-      description: 'Log your workouts, track your nutrition, and see your progress over time with detailed analytics.',
+      description:
+          'Log your workouts, track your nutrition, and see your progress over time with detailed analytics.',
       icon: Icons.trending_up,
       color: AppTheme.accentColor,
     ),
     _OnboardingPageData(
       title: 'Get Started',
       subtitle: 'Ready to begin your fitness journey?',
-      description: 'Join thousands of users who are already achieving their fitness goals with FitTracker.',
+      description:
+          'Join thousands of users who are already achieving their fitness goals with FitTracker.',
       icon: Icons.rocket_launch,
       color: AppTheme.successColor,
     ),
@@ -94,26 +98,26 @@ class _OnboardingPageState extends State<OnboardingPage> {
           Text(
             page.title,
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: page.color,
-            ),
+                  fontWeight: FontWeight.bold,
+                  color: page.color,
+                ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),
           Text(
             page.subtitle,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: Colors.grey[600],
-            ),
+                  color: Colors.grey[600],
+                ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 24),
           Text(
             page.description,
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: Colors.grey[700],
-              height: 1.5,
-            ),
+                  color: Colors.grey[700],
+                  height: 1.5,
+                ),
             textAlign: TextAlign.center,
           ),
         ],
@@ -175,7 +179,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         curve: Curves.easeInOut,
                       );
                     } else {
-                      context.go('/login');
+                      context.go('/home');
                     }
                   },
                   style: ElevatedButton.styleFrom(
@@ -215,4 +219,3 @@ class _OnboardingPageData {
     required this.color,
   });
 }
-

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:provider/provider.dart';
 import '../providers/workout_provider.dart';
 import '../providers/nutrition_provider.dart';
@@ -13,6 +14,9 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  BannerAd? _bannerAd;
+  bool _isBannerLoaded = false;
+
   @override
   void initState() {
     super.initState();
@@ -20,6 +24,34 @@ class _HomeScreenState extends State<HomeScreen> {
       context.read<WorkoutProvider>().initialize();
       context.read<NutritionProvider>().initialize();
     });
+    _loadBannerAd();
+  }
+
+  void _loadBannerAd() {
+    const adUnitId = 'ca-app-pub-3940256099942544/6300978111';
+    final ad = BannerAd(
+      adUnitId: adUnitId,
+      request: const AdRequest(),
+      size: AdSize.banner,
+      listener: BannerAdListener(
+        onAdLoaded: (ad) {
+          setState(() {
+            _bannerAd = ad as BannerAd;
+            _isBannerLoaded = true;
+          });
+        },
+        onAdFailedToLoad: (ad, error) {
+          ad.dispose();
+        },
+      ),
+    );
+    ad.load();
+  }
+
+  @override
+  void dispose() {
+    _bannerAd?.dispose();
+    super.dispose();
   }
 
   @override
@@ -35,6 +67,15 @@ class _HomeScreenState extends State<HomeScreen> {
           _buildNutritionOverview(),
         ],
       ),
+      bottomNavigationBar: _isBannerLoaded && _bannerAd != null
+          ? Container(
+              color: Colors.transparent,
+              width: _bannerAd!.size.width.toDouble(),
+              height: _bannerAd!.size.height.toDouble(),
+              alignment: Alignment.center,
+              child: AdWidget(ad: _bannerAd!),
+            )
+          : null,
     );
   }
 

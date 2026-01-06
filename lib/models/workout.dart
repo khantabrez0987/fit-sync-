@@ -156,18 +156,22 @@ class WorkoutSession {
 
   factory WorkoutSession.fromJson(Map<String, dynamic> json) {
     return WorkoutSession(
-      id: json['id'],
-      workoutId: json['workoutId'],
-      workoutName: json['workoutName'],
-      startTime: DateTime.parse(json['startTime']),
+      id: json['id'] ?? '',
+      workoutId: json['workoutId'] ?? '',
+      workoutName: json['workoutName'] ?? '',
+      startTime: json['startTime'] != null
+          ? DateTime.parse(json['startTime'])
+          : DateTime.now(),
       endTime: json['endTime'] != null ? DateTime.parse(json['endTime']) : null,
-      duration: json['duration'],
-      caloriesBurned: json['caloriesBurned'],
-      completedSets: (json['completedSets'] as List)
-          .map((s) => ExerciseSet.fromJson(s))
-          .toList(),
-      notes: json['notes'],
-      isCompleted: json['isCompleted'],
+      duration: json['duration'] ?? 0,
+      caloriesBurned: json['caloriesBurned'] ?? 0,
+      completedSets: json['completedSets'] != null
+          ? (json['completedSets'] as List)
+              .map((s) => ExerciseSet.fromJson(s))
+              .toList()
+          : [],
+      notes: json['notes'] ?? '',
+      isCompleted: json['isCompleted'] ?? false,
     );
   }
 }

@@ -40,15 +40,15 @@ class FoodItem {
 
   factory FoodItem.fromJson(Map<String, dynamic> json) {
     return FoodItem(
-      id: json['id'],
-      name: json['name'],
-      category: json['category'],
-      caloriesPerUnit: json['caloriesPerUnit'],
-      proteinPerUnit: json['proteinPerUnit'].toDouble(),
-      carbsPerUnit: json['carbsPerUnit'].toDouble(),
-      fatPerUnit: json['fatPerUnit'].toDouble(),
-      unit: json['unit'],
-      description: json['description'],
+      id: json['id'] ?? '',
+      name: json['name'] ?? '',
+      category: json['category'] ?? '',
+      caloriesPerUnit: json['caloriesPerUnit'] ?? 0,
+      proteinPerUnit: (json['proteinPerUnit'] ?? 0).toDouble(),
+      carbsPerUnit: (json['carbsPerUnit'] ?? 0).toDouble(),
+      fatPerUnit: (json['fatPerUnit'] ?? 0).toDouble(),
+      unit: json['unit'] ?? '',
+      description: json['description'] ?? '',
       imageUrl: json['imageUrl'],
     );
   }
@@ -99,17 +99,19 @@ class FoodEntry {
 
   factory FoodEntry.fromJson(Map<String, dynamic> json) {
     return FoodEntry(
-      id: json['id'],
-      foodId: json['foodId'],
-      foodName: json['foodName'],
-      quantity: json['quantity'].toDouble(),
-      unit: json['unit'],
-      calories: json['calories'],
-      protein: json['protein'].toDouble(),
-      carbs: json['carbs'].toDouble(),
-      fat: json['fat'].toDouble(),
-      mealType: json['mealType'],
-      loggedAt: DateTime.parse(json['loggedAt']),
+      id: json['id'] ?? '',
+      foodId: json['foodId'] ?? '',
+      foodName: json['foodName'] ?? '',
+      quantity: (json['quantity'] ?? 0).toDouble(),
+      unit: json['unit'] ?? '',
+      calories: json['calories'] ?? 0,
+      protein: (json['protein'] ?? 0).toDouble(),
+      carbs: (json['carbs'] ?? 0).toDouble(),
+      fat: (json['fat'] ?? 0).toDouble(),
+      mealType: json['mealType'] ?? '',
+      loggedAt: json['loggedAt'] != null
+          ? DateTime.parse(json['loggedAt'])
+          : DateTime.now(),
     );
   }
 }
@@ -141,13 +143,13 @@ class Meal {
 
   factory Meal.fromJson(Map<String, dynamic> json) {
     return Meal(
-      id: json['id'],
-      name: json['name'],
-      description: json['description'],
+      id: json['id'] ?? '',
+      name: json['name'] ?? '',
+      description: json['description'] ?? '',
       imageUrl: json['imageUrl'],
-      foods: (json['foods'] as List)
-          .map((f) => FoodEntry.fromJson(f))
-          .toList(),
+      foods: json['foods'] != null
+          ? (json['foods'] as List).map((f) => FoodEntry.fromJson(f)).toList()
+          : [],
     );
   }
 }
@@ -188,16 +190,17 @@ class NutritionLog {
 
   factory NutritionLog.fromJson(Map<String, dynamic> json) {
     return NutritionLog(
-      id: json['id'],
-      date: DateTime.parse(json['date']),
-      meals: (json['meals'] as List)
-          .map((m) => FoodEntry.fromJson(m))
-          .toList(),
-      totalCalories: json['totalCalories'],
-      totalProtein: json['totalProtein'].toDouble(),
-      totalCarbs: json['totalCarbs'].toDouble(),
-      totalFat: json['totalFat'].toDouble(),
-      waterIntake: json['waterIntake'].toDouble(),
+      id: json['id'] ?? '',
+      date:
+          json['date'] != null ? DateTime.parse(json['date']) : DateTime.now(),
+      meals: json['meals'] != null
+          ? (json['meals'] as List).map((m) => FoodEntry.fromJson(m)).toList()
+          : [],
+      totalCalories: json['totalCalories'] ?? 0,
+      totalProtein: (json['totalProtein'] ?? 0).toDouble(),
+      totalCarbs: (json['totalCarbs'] ?? 0).toDouble(),
+      totalFat: (json['totalFat'] ?? 0).toDouble(),
+      waterIntake: (json['waterIntake'] ?? 0).toDouble(),
     );
   }
 }
@@ -243,12 +246,12 @@ class UserNutritionGoals {
 
   factory UserNutritionGoals.fromJson(Map<String, dynamic> json) {
     return UserNutritionGoals(
-      dailyCalories: json['dailyCalories'],
-      dailyProtein: json['dailyProtein'].toDouble(),
-      dailyCarbs: json['dailyCarbs'].toDouble(),
-      dailyFat: json['dailyFat'].toDouble(),
-      dailyWater: json['dailyWater'].toDouble(),
-      goal: json['goal'],
+      dailyCalories: json['dailyCalories'] ?? 2000,
+      dailyProtein: (json['dailyProtein'] ?? 150).toDouble(),
+      dailyCarbs: (json['dailyCarbs'] ?? 250).toDouble(),
+      dailyFat: (json['dailyFat'] ?? 65).toDouble(),
+      dailyWater: (json['dailyWater'] ?? 2.5).toDouble(),
+      goal: json['goal'] ?? 'maintenance',
     );
   }
 }

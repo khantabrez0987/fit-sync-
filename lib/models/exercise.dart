@@ -98,14 +98,16 @@ class ExerciseSet {
 
   factory ExerciseSet.fromJson(Map<String, dynamic> json) {
     return ExerciseSet(
-      id: json['id'],
-      exerciseId: json['exerciseId'],
-      reps: json['reps'],
-      weight: json['weight'].toDouble(),
-      duration: json['duration'],
-      restTime: json['restTime'],
-      notes: json['notes'],
-      completedAt: DateTime.parse(json['completedAt']),
+      id: json['id'] ?? '',
+      exerciseId: json['exerciseId'] ?? '',
+      reps: json['reps'] ?? 0,
+      weight: (json['weight'] ?? 0).toDouble(),
+      duration: json['duration'] ?? 0,
+      restTime: json['restTime'] ?? 0,
+      notes: json['notes'] ?? '',
+      completedAt: json['completedAt'] != null
+          ? DateTime.parse(json['completedAt'])
+          : DateTime.now(),
     );
   }
 }
